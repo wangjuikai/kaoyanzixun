@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考研资讯 - 研招通</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <header class="app-header">
+        <div class="container">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" class="logo-icon">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" />
+                    <path
+                        d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
+                        stroke="currentColor" stroke-width="2" />
+                </svg>
+                <h1>Global<span class="highlight">News</span></h1>
+            </div>
+
+            <!-- 导航切换 -->
+            <nav class="main-nav">
+                <a href="/" class="nav-link {% if active_page == 'news' %}active{% endif %}">📰 新闻资讯</a>
+                <a href="/kaoyan" class="nav-link {% if active_page == 'kaoyan' %}active{% endif %}">🎓 考研资讯</a>
+                <a href="/teachers" class="nav-link {% if active_page == 'teachers' %}active{% endif %}">👨‍🏫 导师信息</a>
+            </nav>
+
+            <div class="header-actions">
+                <button id="refresh-btn" class="btn btn-primary" onclick="refreshKaoyan()">
+                    <span class="icon">↻</span> 立即刷新
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 筛选栏 -->
+    <div class="filter-bar">
+        <div class="container">
+            <div class="filter-row">
+                <!-- 高校选择 -->
+                <div class="filter-group">
+                    <label>高校：</label>
+                    <select id="university-select" onchange="filterKaoyan()">
+                        {% for uni in universities %}
+                        <option value="{{ uni }}">{{ uni }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 重点关注开关 -->
+                <div class="filter-group">
+                    <label class="focus-toggle">
+                        <input type="checkbox" id="focus-checkbox" {% if focus_only %}checked{% endif %}
+                            onchange="filterKaoyan()">
+                        <span>🔥 仅显示自动化/控制工程</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="categories-bar">
+        <div class="container">
+            <div class="category-list" id="category-list">
+                {% for cat in categories %}
+                <button class="cat-pill {% if loop.first %}active{% endif %}"
+                    onclick="filterByCategory(this, '{{ cat }}')">
+                    {{ cat }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <main class="container">
+        <div class="news-grid" id="kaoyan-grid">
+            {% for notice in kaoyan_list %}
+            <article class="news-card fade-in {% if notice.is_focus %}focus-card{% endif %}"
+                data-category="{{ notice.category }}">
+                <div class="card-content">
+                    <div class="card-meta">
+                        <span class="source-tag kaoyan">{{ notice.university }}</span>
+                        <span class="college-tag">{{ notice.college }}</span>
+                        <span class="time-tag">{{ notice.published_at[:10] }}</span>
+                        {% if notice.is_focus %}
+                        <span class="badge focus-badge">🔥 重点</span>
+                        {% endif %}
+                    </div>
+
+                    <a href="{{ notice.link }}" target="_blank" class="card-title">
+                        <h3>{{ notice.title }}</h3>
+                    </a>
+
+                    <div class="card-footer">
+                        <span class="category-label cat-kaoyan-{{ notice.category }}">{{ notice.category }}</span>
+                        <a href="{{ notice.link }}" target="_blank" class="read-more">查看详情 &rarr;</a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <div id="loading" class="loading-state" style="display: none;">
+            <div class="spinner"></div>
+            <p>正在获取最新考研资讯...</p>
+        </div>
+
+        {% if not kaoyan_list %}
+        <div class="empty-state">
+            <p>暂无考研资讯，请点击右上角刷新获取数据</p>
+        </div>
+        {% endif %}
+    </main>
+
+    <script>
+        let currentCategory = '全部';
+
+        // 分类筛选
+        function filterByCategory(btn, category) {
+            document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            currentCategory = category;
+            filterKaoyan();
+        }
+
+        // 综合筛选
+        async function filterKaoyan() {
+            const university = document.getElementById('university-select').value;
+            const focusOnly = document.getElementById('focus-checkbox').checked;
+
+            const grid = document.getElementById('kaoyan-grid');
+            grid.style.opacity = '0.5';
+
+            try {
+                const params = new URLSearchParams();
+                params.set('category', currentCategory);
+                params.set('university', university);
+                if (focusOnly) params.set('focus', '1');
+
+                const res = await fetch(`/api/kaoyan?${params.toString()}`);
+                const list = await res.json();
+                renderKaoyan(list);
+            } catch (e) {
+                console.error(e);
+            } finally {
+                grid.style.opacity = '1';
+            }
+        }
+
+        // 刷新功能
+        async function refreshKaoyan() {
+            const btn = document.getElementById('refresh-btn');
+            const originalText = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="icon spinning">↻</span> 更新中...';
+
+            try {
+                const res = await fetch('/api/kaoyan/refresh', { method: 'POST' });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    filterKaoyan();
+                } else {
+                    alert('刷新失败: ' + data.message);
+                }
+            } catch (e) {
+                alert('网络错误');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        // 渲染列表
+        function renderKaoyan(list) {
+            const grid = document.getElementById('kaoyan-grid');
+            grid.innerHTML = '';
+
+            if (list.length === 0) {
+                grid.innerHTML = '<div class="empty-state" style="width:100%;grid-column:1/-1"><p>该筛选条件下暂无资讯</p></div>';
+                return;
+            }
+
+            list.forEach((notice, index) => {
+                const focusBadge = notice.is_focus ? '<span class="badge focus-badge">🔥 重点</span>' : '';
+                const focusClass = notice.is_focus ? 'focus-card' : '';
+                const time = notice.published_at ? notice.published_at.substring(0, 10) : '';
+                const delay = index * 0.05;
+
+                const html = `
+                <article class="news-card fade-in ${focusClass}" style="animation-delay: ${delay}s">
+                    <div class="card-content">
+                        <div class="card-meta">
+                            <span class="source-tag kaoyan">${notice.university}</span>
+                            <span class="college-tag">${notice.college}</span>
+                            <span class="time-tag">${time}</span>
+                            ${focusBadge}
+                        </div>
+                        
+                        <a href="${notice.link}" target="_blank" class="card-title">
+                            <h3>${notice.title}</h3>
+                        </a>
+                        
+                        <div class="card-footer">
+                            <span class="category-label cat-kaoyan-${notice.category}">${notice.category}</span>
+                            <a href="${notice.link}" target="_blank" class="read-more">查看详情 &rarr;</a>
+                        </div>
+                    </div>
+                </article>
+                `;
+                grid.innerHTML += html;
+            });
+        }
+    </script>
+</body>
+
+</html>
