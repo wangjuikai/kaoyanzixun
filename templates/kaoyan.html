@@ -141,6 +141,7 @@
                 const params = new URLSearchParams();
                 params.set('category', currentCategory);
                 params.set('university', university);
+                params.set('limit', 'all');
                 if (focusOnly) params.set('focus', '1');
 
                 const res = await fetch(`/api/kaoyan?${params.toString()}`);

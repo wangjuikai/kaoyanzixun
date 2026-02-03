@@ -54,6 +54,38 @@ def is_focus_teacher(research_direction):
     return 0
 
 
+def normalize_biography(text):
+    """清洗并去除重复简介内容"""
+    if not text:
+        return ''
+
+    cleaned = re.sub(r'\s+', ' ', text).strip()
+    if not cleaned:
+        return ''
+
+    # 句子级去重，保留原顺序
+    parts = re.split(r'(?<=[。！？])\s*', cleaned)
+    seen = set()
+    unique_parts = []
+    for part in parts:
+        if not part:
+            continue
+        if part in seen:
+            continue
+        seen.add(part)
+        unique_parts.append(part)
+
+    deduped = ' '.join(unique_parts).strip()
+
+    # 处理明显的前后重复
+    if len(deduped) > 40:
+        half = len(deduped) // 2
+        if deduped[:half] == deduped[half:]:
+            deduped = deduped[:half].strip()
+
+    return deduped
+
+
 def fetch_teacher_list(source):
     """获取导师列表"""
     print(f"Fetching teacher list from {source['university']} - {source['college']}...")
@@ -164,6 +196,8 @@ def fetch_teacher_detail(teacher_info):
                     if len(text) > 50 and '邮箱' not in text and '电话' not in text:
                         biography = text[:500]
                         break
+
+        biography = normalize_biography(biography)
         
         # 教育经历
         edu_section = re.search(r'教育经历[^\n]*\n([\s\S]*?)(?=###|科研项目|教学简介|$)', content)
