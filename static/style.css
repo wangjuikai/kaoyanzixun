@@ -450,14 +450,39 @@ body {
     background: #dbeafe;
 }
 
+.cat-kaoyan-招生目录 {
+    color: #0f766e;
+    background: #ccfbf1;
+}
+
+.cat-kaoyan-报名确认 {
+    color: #ea580c;
+    background: #ffedd5;
+}
+
 .cat-kaoyan-复试调剂 {
     color: #059669;
     background: #d1fae5;
 }
 
+.cat-kaoyan-成绩录取 {
+    color: #c026d3;
+    background: #fae8ff;
+}
+
 .cat-kaoyan-奖助学金 {
     color: #d97706;
     background: #fef3c7;
+}
+
+.cat-kaoyan-推免夏令营 {
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.cat-kaoyan-政策通知 {
+    color: #475569;
+    background: #e2e8f0;
 }
 
 .cat-kaoyan-导师信息 {
@@ -514,8 +539,18 @@ body {
     color: #059669;
 }
 
+.bio-section .section-content {
+    background: #f0fdf4;
+    border-left: 4px solid #22c55e;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    color: #0f172a;
+}
+
 .biography {
     white-space: pre-wrap;
+    font-size: 0.95rem;
+    line-height: 1.9;
 }
 
 /* ============ 响应式调整 ============ */

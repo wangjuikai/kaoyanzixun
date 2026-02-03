@@ -73,7 +73,7 @@ def kaoyan():
     universities = get_universities()
     universities.insert(0, '全部')
     focus_only = request.args.get('focus') == '1'
-    kaoyan_list = get_latest_kaoyan(focus_only=focus_only)
+    kaoyan_list = get_latest_kaoyan(limit=None, focus_only=focus_only)
     return render_template('kaoyan.html', 
                            categories=categories, 
                            universities=universities,
@@ -86,11 +86,23 @@ def api_kaoyan():
     category = request.args.get('category')
     university = request.args.get('university')
     focus_only = request.args.get('focus') == '1'
+    limit_param = request.args.get('limit')
+    limit = None
+    if limit_param and limit_param != 'all':
+        try:
+            limit = int(limit_param)
+        except ValueError:
+            limit = None
     if category == '全部':
         category = None
     if university == '全部':
         university = None
-    kaoyan_list = get_latest_kaoyan(category=category, university=university, focus_only=focus_only)
+    kaoyan_list = get_latest_kaoyan(
+        limit=limit,
+        category=category,
+        university=university,
+        focus_only=focus_only,
+    )
     return jsonify(kaoyan_list)
 
 @app.route('/api/kaoyan/refresh', methods=['POST'])
