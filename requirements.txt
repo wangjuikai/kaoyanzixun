@@ -1,0 +1,8 @@
+flask
+requests
+feedparser
+jieba
+schedule
+sqlalchemy
+beautifulsoup4
+
